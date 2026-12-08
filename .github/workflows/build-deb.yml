@@ -1,0 +1,54 @@
+name: Build Debian package
+
+# Manual only: run from the Actions tab ("Run workflow").
+on:
+  workflow_dispatch:
+
+jobs:
+  build-deb:
+    name: Build .deb (Debian 13)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential \
+            debhelper devscripts lintian fakeroot pkgconf xz-utils
+          # The project needs Rust 1.88+; Debian 13 ships 1.85, backports has a newer one.
+          echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
+          apt-get update
+          apt-get install -y --no-install-recommends -t trixie-backports cargo rustc
+          apt-get install -y --no-install-recommends libgtk-4-dev libadwaita-1-dev libepoxy-dev
+
+      - uses: actions/checkout@v4
+
+      - name: Create orig tarball with vendored crates
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          VERSION=$(dpkg-parsechangelog -S Version | sed 's/-[^-]*$//')
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          sh debian/make-orig.sh "$GITHUB_WORKSPACE" "$VERSION" /tmp/build
+
+      - name: Build binary package
+        run: |
+          cd /tmp/build
+          tar -xf "realityscan-gtk_${VERSION}.orig.tar.xz"
+          cp -r "$GITHUB_WORKSPACE/debian" "realityscan-gtk-${VERSION}/debian"
+          cd "realityscan-gtk-${VERSION}"
+          dpkg-buildpackage -us -uc -b
+
+      - name: Lint
+        run: lintian --pedantic /tmp/build/*.changes || true
+
+      - name: Show package info
+        run: dpkg-deb -I /tmp/build/*.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: realityscan-gtk-deb
+          path: |
+            /tmp/build/*.deb
+            /tmp/build/*.changes
+            /tmp/build/*.buildinfo
+          if-no-files-found: error

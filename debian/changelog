@@ -1,0 +1,6 @@
+realityscan-gtk (0.2.0-1) unstable; urgency=medium
+
+  * Initial Debian packaging of upstream 0.2.0.
+  * Build offline from vendored crates.io dependencies.
+
+ -- Your Name <you@example.com>  Mon, 07 Dec 2026 12:50:00 +0200

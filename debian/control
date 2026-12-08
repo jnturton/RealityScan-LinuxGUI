@@ -1,0 +1,38 @@
+Source: realityscan-gtk
+Section: graphics
+Priority: optional
+Maintainer: Your Name <you@example.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ cargo (>= 1.88),
+ rustc (>= 1.88),
+ pkgconf,
+ libgtk-4-dev (>= 4.18),
+ libadwaita-1-dev (>= 1.7),
+ libepoxy-dev,
+ libwine-dev [amd64] <pkg.realityscan-gtk.dxcore>,
+ wine64-tools [amd64] <pkg.realityscan-gtk.dxcore>,
+ clang [amd64] <pkg.realityscan-gtk.dxcore>,
+ lld [amd64] <pkg.realityscan-gtk.dxcore>,
+Standards-Version: 4.7.2
+Homepage: https://github.com/pfalkingham/RealityScan-LinuxGUI
+Rules-Requires-Root: no
+
+Package: realityscan-gtk
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libepoxy0
+Suggests: wine, nvidia-driver
+Description: GTK4 front-end for RealityScan photogrammetry under Wine
+ A native Linux desktop interface for Epic's RealityScan photogrammetry
+ engine. RealityScan itself still does all the processing, running headless
+ under Wine or Proton; this application replaces its Windows interface and
+ drives it through RealityScan's own Remote Command plugin.
+ .
+ Alignment, meshing, texturing, control points and scaling, masks, mesh
+ clean-up (including a lasso) and export all run through RealityScan's
+ engine, with a native window, drag-and-drop and a hardware-accelerated
+ 3D view.
+ .
+ RealityScan is not part of this package. It must be installed separately
+ (via Heroic Games Launcher with Proton, or from Epic's Linux package) and
+ needs an NVIDIA GPU with CUDA.
