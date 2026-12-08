@@ -1,0 +1,64 @@
+#!/usr/bin/make -f
+# Offline build: all crates.io dependencies are vendored in vendor/ (see debian/make-orig.sh).
+
+export CARGO_HOME = $(CURDIR)/debian/cargo_home
+export CARGO_TARGET_DIR = $(CURDIR)/target
+export DEB_CARGO_CRATE = realityscan-gtk
+
+# Optional: build the Windows dxcore.dll (GPU AI masking under Wine) with
+#   DEB_BUILD_PROFILES=pkg.realityscan-gtk.dxcore dpkg-buildpackage ...
+# It needs a newer Wine than Debian 13 ships (its dxcore headers), so it is off by default.
+ifneq (,$(filter pkg.realityscan-gtk.dxcore,$(DEB_BUILD_PROFILES)))
+WITH_DXCORE = 1
+WINEGCC := $(or $(shell command -v winegcc),$(shell command -v winegcc-stable),winegcc)
+endif
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	mkdir -p $(CARGO_HOME)
+	printf '[source.crates-io]\nreplace-with = "vendored-sources"\n\n[source.vendored-sources]\ndirectory = "$(CURDIR)/vendor"\n\n[net]\noffline = true\n' > $(CARGO_HOME)/config.toml
+
+override_dh_auto_build:
+	cargo build --frozen --release -p realityscan-gtk
+ifdef WITH_DXCORE
+	# Wine's debug macros live outside the Windows header tree; copy them in rather than
+	# adding /usr/include, which would pull glibc headers into a Windows build.
+	mkdir -p debian/dxcore-build/wine
+	cp /usr/include/wine/wine/debug.h /usr/include/wine/wine/exception.h debian/dxcore-build/wine/
+	$(WINEGCC) -b x86_64-windows -shared -Wall -O2 -Idebian/dxcore-build -Itools/dxcore \
+	   -o debian/dxcore-build/dxcore.dll tools/dxcore/dxcore.c tools/dxcore/dxcore.spec
+endif
+
+override_dh_auto_test:
+	# Tests need a display/GTK session; the upstream CI runs them separately.
+
+override_dh_auto_install:
+	install -Dm755 target/release/realityscan-gtk debian/realityscan-gtk/usr/bin/realityscan-gtk
+	install -Dm644 packaging/org.realityscan_gtk.RealityScanGtk.desktop \
+	  debian/realityscan-gtk/usr/share/applications/org.realityscan_gtk.RealityScanGtk.desktop
+	install -Dm644 packaging/org.realityscan_gtk.RealityScanGtk.svg \
+	  debian/realityscan-gtk/usr/share/icons/hicolor/scalable/apps/org.realityscan_gtk.RealityScanGtk.svg
+	install -Dm644 packaging/org.realityscan_gtk.RealityScanGtk.metainfo.xml \
+	  debian/realityscan-gtk/usr/share/metainfo/org.realityscan_gtk.RealityScanGtk.metainfo.xml
+ifdef WITH_DXCORE
+	install -Dm644 debian/dxcore-build/dxcore.dll \
+	  debian/realityscan-gtk/usr/share/realityscan-gtk/dxcore.dll
+endif
+
+override_dh_installman:
+	dh_installman debian/realityscan-gtk.1
+
+override_dh_installdocs:
+	dh_installdocs README.md docs/usage.md
+
+override_dh_dwz:
+	# Binary is already stripped by the release profile.
+
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym
+
+override_dh_clean:
+	dh_clean -X.orig
+	rm -rf target debian/cargo_home debian/dxcore-build

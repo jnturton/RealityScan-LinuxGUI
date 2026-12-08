@@ -1,0 +1,24 @@
+.TH REALITYSCAN-GTK 1 "December 2026" "realityscan-gtk 0.2.0" "User Commands"
+.SH NAME
+realityscan-gtk \- GTK4 front-end for RealityScan photogrammetry
+.SH SYNOPSIS
+.B realityscan-gtk
+[\fIPROJECT.rsproj\fR]
+.SH DESCRIPTION
+.B realityscan-gtk
+is a native GTK4/libadwaita interface for Epic's RealityScan. It starts a
+headless RealityScan under Wine or Proton, connects to it through RealityScan's
+Remote Command plugin, and drives alignment, reconstruction, texturing, masks,
+mesh clean-up and export.
+.PP
+RealityScan itself is not part of this package and must be installed
+separately (Heroic Games Launcher with Proton, or Epic's Linux package).
+.SH FILES
+.TP
+.I /usr/share/realityscan-gtk/dxcore.dll
+Optional replacement dxcore.dll that lets RealityScan's AI masking use the GPU
+(only present if the package was built with the dxcore profile).
+.SH SEE ALSO
+.I /usr/share/doc/realityscan-gtk/usage.md.gz
+.SH AUTHOR
+Upstream: Peter Falkingham. See https://github.com/pfalkingham/RealityScan-LinuxGUI
